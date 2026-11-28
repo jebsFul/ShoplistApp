@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekran startowy — wybór sklepów</title>
+<style>
+  :root { --accent: #006a6a; --accent-soft: #e6f4f4; --bg: #ffffff; --fg: #1a1a1a;
+          --muted: #666; --line: #e5e5ea; --row-hover: #f0f7f7; }
+  [data-theme="dark"] { --accent: #4fb3b3; --accent-soft: #173a3a; --bg: #191c1e; --fg: #e8e8ea;
+          --muted: #9a9aa0; --line: #2e3236; --row-hover: #21363a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: #55585c; display: flex; justify-content: center; padding: 24px 12px; }
+  .phone { width: 380px; background: var(--bg); color: var(--fg); border-radius: 24px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.35); height: 740px; display: flex; flex-direction: column; position: relative; }
+  .head { padding: 22px 20px 10px; }
+  .head .row { display: flex; align-items: flex-start; }
+  .head h1 { font-size: 25px; font-weight: 700; line-height: 1.2; }
+  .head .icons { margin-left: auto; display: flex; gap: 14px; font-size: 17px; color: var(--muted); padding-top: 4px; }
+  .head .icons span { cursor: pointer; }
+  .hint { padding: 0 20px 12px; font-size: 13px; color: var(--muted); }
+  .stores { flex: 1; overflow-y: auto; padding: 4px 20px 16px; }
+  .store { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 2px solid var(--line); border-radius: 14px; margin-bottom: 10px; font-size: 16px; cursor: pointer; user-select: none; background: var(--bg); }
+  .store:hover { background: var(--row-hover); }
+  .store .dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .store.on { border-color: var(--accent); background: var(--accent-soft); }
+  .store.on .dot { background: var(--accent); border-color: var(--accent); }
+  .store.on .dot::after { content: '✓'; color: #fff; font-size: 12px; }
+  .addnew { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px; border: 2px dashed var(--accent); border-radius: 14px; color: var(--accent); font-size: 15px; font-weight: 600; cursor: pointer; user-select: none; }
+  .addnew:hover { background: var(--accent-soft); }
+  .bottombar { background: var(--bg); border-top: 1px solid var(--line); padding: 12px 20px; }
+  .go { width: 100%; padding: 15px; border: none; border-radius: 14px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .go:disabled { background: var(--line); color: var(--muted); }
+  .overlay { display: none; position: absolute; inset: 0; background: rgba(0,0,0,.5); align-items: center; justify-content: center; z-index: 10; }
+  .overlay.show { display: flex; }
+  .modal { width: 300px; background: var(--bg); color: var(--fg); border-radius: 16px; padding: 20px; }
+  .modal h2 { font-size: 17px; margin-bottom: 12px; }
+  .modal input { width: 100%; padding: 11px 12px; font-size: 15px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); }
+  .modal input:focus { outline: none; border-color: var(--accent); }
+  .modal .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .modal .row { display: flex; gap: 10px; margin-top: 16px; }
+  .modal button { flex: 1; padding: 11px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .cancel { background: var(--line); color: var(--fg); }
+  .confirm { background: var(--accent); color: #fff; }
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="head">
+    <div class="row"><h1>Gdzie dzisiaj<br>robimy zakupy?</h1>
+      <div class="icons"><span id="themeBtn" title="Tryb ciemny">🌙</span><span title="Ustawienia">⚙</span></div></div>
+  </div>
+  <div class="hint">Wybierz miejsce zakupów. Lodzio podpowie, co tam kupisz.</div>
+  <div class="stores" id="stores">
+    <div class="store on" onclick="tick(this)"><span class="dot"></span>Auchan</div>
+    <div class="store" onclick="tick(this)"><span class="dot"></span>Biedronka</div>
+    <div class="store" onclick="tick(this)"><span class="dot"></span>Lidl</div>
+    <div class="store on" onclick="tick(this)"><span class="dot"></span>OBI</div>
+    <div class="store" onclick="tick(this)"><span class="dot"></span>Apteka</div>
+    <div class="store" onclick="tick(this)"><span class="dot"></span>Kaufland</div>
+    <div class="store" onclick="tick(this)"><span class="dot"></span>Rossmann</div>
+    <div class="addnew" onclick="openModal()">＋ Dodaj nowe</div>
+  </div>
+  <div class="bottombar"><button class="go" id="go" onclick="alert('POST /v1/runs → shoplist.prepare')">Przygotuj listę (2)</button></div>
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <h2>Nowe miejsce zakupów</h2>
+      <input id="newName" placeholder="np. Pasza u Jana" onkeydown="if(event.key==='Enter')addStore()">
+      <div class="note">Zapisze się na liście. Edycja i usuwanie: Ustawienia → Predefiniowane sklepy.</div>
+      <div class="row">
+        <button class="cancel" onclick="closeModal()">Anuluj</button>
+        <button class="confirm" onclick="addStore()">OK</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  function refresh(){ const n = document.querySelectorAll('.store.on').length;
+    const b = document.getElementById('go'); b.textContent = 'Przygotuj listę (' + n + ')'; b.disabled = n === 0; }
+  function tick(el){ el.classList.toggle('on'); refresh(); }
+  function openModal(){ document.getElementById('overlay').classList.add('show');
+    setTimeout(() => document.getElementById('newName').focus(), 50); }
+  function closeModal(){ document.getElementById('overlay').classList.remove('show');
+    document.getElementById('newName').value = ''; }
+  function addStore(){ const inp = document.getElementById('newName'); const name = inp.value.trim(); if (!name) return;
+    const d = document.createElement('div'); d.className = 'store on'; d.onclick = () => tick(d);
+    d.innerHTML = '<span class="dot"></span>' + name;
+    document.getElementById('stores').insertBefore(d, document.querySelector('.addnew'));
+    closeModal(); refresh(); }
+  document.getElementById('themeBtn').onclick = () => { const p = document.getElementById('phone');
+    const dark = p.dataset.theme === 'dark'; p.dataset.theme = dark ? '' : 'dark';
+    document.getElementById('themeBtn').textContent = dark ? '🌙' : '☀️'; };
+  refresh();
+</script>
+</body>
+</html>

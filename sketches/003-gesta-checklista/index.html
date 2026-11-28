@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wariant 3 — gęsta checklista</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: #e8e8ec; display: flex; justify-content: center; padding: 24px 12px; }
+  .phone { width: 380px; background: #fff; border-radius: 24px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.18); min-height: 720px; display: flex; flex-direction: column; }
+  .topbar { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid #e5e5ea; }
+  .topbar select { flex: 1; padding: 9px 10px; font-size: 15px; border: 1.5px solid #ccc; border-radius: 10px; background: #fff; }
+  .topbar .go { padding: 9px 16px; border: none; border-radius: 10px; background: #b3540e; color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .progress { height: 4px; background: #eee; }
+  .progress div { height: 100%; width: 0%; background: #b3540e; transition: width .2s; }
+  .list { flex: 1; overflow-y: auto; padding-bottom: 76px; }
+  .store-h { display: flex; align-items: center; padding: 9px 14px; background: #f4f1ec; font-size: 13px; font-weight: 700; color: #6b4a1f; cursor: pointer; user-select: none; }
+  .store-h .n { margin-left: auto; font-weight: 400; color: #999; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 8px 14px; cursor: pointer; border-bottom: 1px solid #f4f4f6; font-size: 14px; }
+  .item:hover { background: #faf7f2; }
+  .box { width: 20px; height: 20px; border-radius: 4px; border: 2px solid #aaa; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; }
+  .item.done .box { background: #b3540e; border-color: #b3540e; }
+  .item.done .name { text-decoration: line-through; color: #aaa; }
+  .id { margin-left: auto; font-size: 11px; color: #bbb; font-family: monospace; }
+  .bottombar { position: sticky; bottom: 0; background: #fff; border-top: 1px solid #e5e5ea; padding: 10px 14px; display: flex; gap: 10px; }
+  .ready { flex: 1; padding: 12px; border: none; border-radius: 10px; background: #1b7a3d; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .cnt { align-self: center; font-size: 13px; color: #777; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="topbar">
+    <select><option>Auchan + OBI</option><option>Apteka</option><option>OBI</option></select>
+    <button class="go" onclick="alert('POST /v1/runs → shoplist.prepare')">Przygotuj</button>
+  </div>
+  <div class="progress"><div id="bar"></div></div>
+  <div class="list">
+    <div class="store-h" onclick="collapse(this)">AUCHAN <span class="n">3</span></div>
+    <div class="item" onclick="tick(this)"><span class="box"></span><span class="name">Dżem z figi</span><span class="id">SP_255_4</span></div>
+    <div class="item" onclick="tick(this)"><span class="box"></span><span class="name">Papier toaletowy 8szt</span><span class="id">CH_088_1</span></div>
+    <div class="item" onclick="tick(this)"><span class="box"></span><span class="name">Mąka pszenna</span><span class="id">SP_041_2</span></div>
+    <div class="store-h" onclick="collapse(this)">OBI <span class="n">1</span></div>
+    <div class="item" onclick="tick(this)"><span class="box"></span><span class="name">Kłódka 40mm</span><span class="id">WA_135_4</span></div>
+    <div class="store-h" onclick="collapse(this)">NIEPRZYPISANE <span class="n">1</span></div>
+    <div class="item" onclick="tick(this)"><span class="box"></span><span class="name">Żarówka E27</span><span class="id">IN_012_7</span></div>
+  </div>
+  <div class="bottombar"><button class="ready" onclick="alert('checkout → ack → dezaktywacja')">Gotowe</button><span class="cnt" id="cnt">0/5</span></div>
+</div>
+<script>
+  function tick(el){ el.classList.toggle('done'); el.querySelector('.box').textContent = el.classList.contains('done') ? '✓' : '';
+    const n = document.querySelectorAll('.item.done').length;
+    document.getElementById('cnt').textContent = n + '/5';
+    document.getElementById('bar').style.width = (n/5*100) + '%'; }
+  function collapse(h){ let el = h.nextElementSibling; const hide = el && el.style.display !== 'none';
+    while (el && !el.classList.contains('store-h')) { el.style.display = hide ? 'none' : 'flex'; el = el.nextElementSibling; } }
+</script>
+</body>
+</html>

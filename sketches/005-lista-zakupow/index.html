@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ekran główny — lista zakupów</title>
+<style>
+  :root { --accent: #006a6a; --accent-soft: #e6f4f4; --bg: #ffffff; --fg: #1a1a1a;
+          --muted: #666; --line: #e5e5ea; --row-hover: #f0f7f7; --green: #1b7a3d; }
+  [data-theme="dark"] { --accent: #4fb3b3; --accent-soft: #173a3a; --bg: #191c1e; --fg: #e8e8ea;
+          --muted: #9a9aa0; --line: #2e3236; --row-hover: #21363a; --green: #3d9d63; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: #55585c; display: flex; justify-content: center; padding: 24px 12px; }
+  .phone { width: 380px; background: var(--bg); color: var(--fg); border-radius: 24px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.35); height: 740px; display: flex; flex-direction: column; position: relative; }
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .topbar .back { cursor: pointer; color: var(--muted); font-size: 17px; }
+  .topbar h1 { font-size: 16px; font-weight: 700; }
+  .topbar .cnt { margin-left: auto; font-size: 13px; color: var(--muted); }
+  .topbar .theme { cursor: pointer; font-size: 15px; color: var(--muted); }
+  .progress { height: 4px; background: var(--line); }
+  .progress div { height: 100%; width: 0%; background: var(--accent); transition: width .2s; }
+  .list { flex: 1; overflow-y: auto; padding-bottom: 76px; }
+  .store-h { display: flex; align-items: center; padding: 9px 14px; background: var(--accent-soft); font-size: 13px; font-weight: 700; color: var(--accent); cursor: pointer; user-select: none; }
+  .store-h .n { margin-left: auto; font-weight: 400; color: var(--muted); }
+  .item { display: flex; align-items: center; gap: 10px; padding: 8px 14px; cursor: pointer; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .item:hover { background: var(--row-hover); }
+  .box { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; }
+  .item.done .box { background: var(--accent); border-color: var(--accent); }
+  .item.done .name { text-decoration: line-through; color: var(--muted); }
+  .id { margin-left: auto; font-size: 11px; color: var(--muted); font-family: monospace; opacity: .7; }
+  .bottombar { position: sticky; bottom: 0; background: var(--bg); border-top: 1px solid var(--line); padding: 12px 20px; }
+  .finish { width: 100%; padding: 15px; border: none; border-radius: 14px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .overlay { display: none; position: absolute; inset: 0; background: rgba(0,0,0,.5); align-items: center; justify-content: center; z-index: 10; }
+  .overlay.show { display: flex; }
+  .modal { width: 300px; background: var(--bg); color: var(--fg); border-radius: 16px; padding: 20px; }
+  .modal h2 { font-size: 17px; margin-bottom: 8px; }
+  .modal p { font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+  .modal .warn { color: var(--accent); font-weight: 600; }
+  .modal .row { display: flex; gap: 10px; margin-top: 16px; }
+  .modal button { flex: 1; padding: 11px; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .cancel { background: var(--line); color: var(--fg); }
+  .confirm { background: var(--accent); color: #fff; }
+  .toast { display: none; position: absolute; bottom: 76px; left: 14px; right: 14px; padding: 13px; border-radius: 10px; background: #323232; color: #fff; font-size: 13px; text-align: center; z-index: 11; }
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <div class="topbar"><span class="back">←</span><h1>Auchan + OBI</h1><span class="cnt" id="cnt">0/5</span><span class="theme" id="themeBtn">🌙</span></div>
+  <div class="progress"><div id="bar"></div></div>
+  <div class="list">
+    <div class="store-h" onclick="collapse(this)">AUCHAN <span class="n">3 produkty</span></div>
+    <div class="item" onclick="tick(this)"><span class="box"></span><span class="name">Dżem z figi</span><span class="id">SP_255_4</span></div>
+    <div class="item" onclick="tick(this)"><span class="box"></span><span class="name">Papier toaletowy 8szt</span><span class="id">CH_088_1</span></div>
+    <div class="item" onclick="tick(this)"><span class="box"></span><span class="name">Mąka pszenna</span><span class="id">SP_041_2</span></div>
+    <div class="store-h" onclick="collapse(this)">OBI <span class="n">1 produkt</span></div>
+    <div class="item" onclick="tick(this)"><span class="box"></span><span class="name">Kłódka 40mm</span><span class="id">WA_135_4</span></div>
+    <div class="store-h" onclick="collapse(this)">NIEPRZYPISANE <span class="n">1 produkt</span></div>
+    <div class="item" onclick="tick(this)"><span class="box"></span><span class="name">Żarówka E27</span><span class="id">IN_012_7</span></div>
+  </div>
+  <div class="bottombar"><button class="finish" onclick="askFinish()">Zakupy skończone</button></div>
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <h2>Zakończyć zakupy?</h2>
+      <p>Kupione: <b id="mBought">0</b> · pominięte: <b id="mLeft">5</b></p>
+      <p class="warn" id="mWarn"></p>
+      <div class="row">
+        <button class="cancel" onclick="closeModal()">Anuluj</button>
+        <button class="confirm" onclick="confirmFinish()">Zakończ</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast">✓ Wysłano — Lodzio zaktualizował shoplist.md</div>
+</div>
+<script>
+  function tick(el){ el.classList.toggle('done'); el.querySelector('.box').textContent = el.classList.contains('done') ? '✓' : ''; refresh(); }
+  function refresh(){ const n = document.querySelectorAll('.item.done').length;
+    document.getElementById('cnt').textContent = n + '/5';
+    document.getElementById('bar').style.width = (n/5*100) + '%'; }
+  function collapse(h){ let el = h.nextElementSibling; const hide = el && el.style.display !== 'none';
+    while (el && !el.classList.contains('store-h')) { el.style.display = hide ? 'none' : 'flex'; el = el.nextElementSibling; } }
+  function askFinish(){ const n = document.querySelectorAll('.item.done').length; const left = 5 - n;
+    document.getElementById('mBought').textContent = n;
+    document.getElementById('mLeft').textContent = left;
+    document.getElementById('mWarn').textContent = left > 0 ? left + ' pozycji zostaje na liście.' : 'Wszystko kupione.';
+    document.getElementById('overlay').classList.add('show'); }
+  function closeModal(){ document.getElementById('overlay').classList.remove('show'); }
+  function confirmFinish(){ closeModal(); const t = document.getElementById('toast'); t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 2500); }
+  document.getElementById('themeBtn').onclick = () => { const p = document.getElementById('phone');
+    const dark = p.dataset.theme === 'dark'; p.dataset.theme = dark ? '' : 'dark';
+    document.getElementById('themeBtn').textContent = dark ? '🌙' : '☀️'; };
+</script>
+</body>
+</html>
